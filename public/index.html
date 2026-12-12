@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centro de Salud San Gabriel - Sistema Cloud</title>
+  <style>
+    :root { --primary: #0f766e; --primary-dark: #115e59; --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --border: #cbd5e1; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .container { max-width: 1150px; margin: 20px auto; padding: 0 16px; }
+    .card { background: var(--card); border-radius: 8px; padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn { padding: 9px 14px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; margin-top: 4px; }
+    label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+    button.btn { background: var(--primary); color: #fff; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 10px; }
+    button.btn:hover { background: var(--primary-dark); }
+    button.btn-sec { background: #475569; }
+    button.btn-danger { background: #dc2626; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 9px 8px; text-align: left; }
+    th { background: #f8fafc; font-weight: 700; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 700; background: #ccfbf1; color: #115e59; }
+    .hidden { display: none; }
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; background: #e0f2fe; color: #075985; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Centro de Salud San Gabriel — Plataforma Cloud</h1>
+    <div id="user-bar" class="hidden">
+      <span id="user-info"></span>
+      <button class="btn btn-sec" style="margin:0 0 0 10px;padding:6px 12px;" onclick="logout()">Cerrar sesion</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="msg-box" class="alert hidden"></div>
+
+    <!-- LOGIN -->
+    <div id="login-view" class="card" style="max-width:420px;margin:40px auto;">
+      <h2>Acceso Multiarea</h2>
+      <div id="temporary-user-fill" class="hidden" style="margin-bottom:14px;">
+        <p style="font-size:0.88rem;color:#475569;">Accesos temporales: selecciona un rol para rellenar sus credenciales.</p>
+        <div id="temporary-user-buttons" class="grid"></div>
+      </div>
+      <div style="margin-bottom:10px;"><label>Usuario</label><input id="login-user" autocomplete="username" /></div>
+      <div style="margin-bottom:10px;"><label>Contrasena</label><input id="login-pass" type="password" autocomplete="current-password" /></div>
+      <button class="btn" style="width:100%;" onclick="login()">Iniciar Sesion</button>
+    </div>
+
+    <!-- APP PRINCIPAL -->
+    <div id="app-view" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="pacientes" onclick="showTab('pacientes', this)">1. Pacientes e Historial</button>
+        <button class="tab-btn" data-tab="citas" onclick="showTab('citas', this)">2. Citas Medicas</button>
+        <button class="tab-btn" data-tab="atenciones" onclick="showTab('atenciones', this)">3. Atenciones y Pruebas</button>
+        <button class="tab-btn" data-tab="medicos" onclick="showTab('medicos', this)">4. Medicos y Especialidades</button>
+        <button class="tab-btn" data-tab="cloud" onclick="showTab('cloud', this)">5. Respaldos Cloud</button>
+      </div>
+
+      <!-- TAB PACIENTES -->
+      <div id="tab-pacientes" class="tab-content" data-tab="pacientes">
+        <div class="card" data-roles="admin,admision">
+          <h3>Registrar / Actualizar Paciente</h3>
+          <input type="hidden" id="pac-id" />
+          <div class="grid">
+            <div><label>DNI *</label><input id="pac-dni" /></div>
+            <div><label>Nombres *</label><input id="pac-nombres" /></div>
+            <div><label>Apellidos *</label><input id="pac-apellidos" /></div>
+            <div><label>Fecha Nacimiento</label><input id="pac-fnac" type="date" /></div>
+            <div><label>Telefono</label><input id="pac-tel" /></div>
+            <div><label>Correo</label><input id="pac-correo" /></div>
+            <div><label>Direccion</label><input id="pac-dir" /></div>
+          </div>
+          <button class="btn" onclick="guardarPaciente()">Guardar Paciente</button>
+          <button class="btn btn-sec" onclick="limpiarPaciente()">Limpiar</button>
+        </div>
+
+        <div class="card">
+          <h3>Buscar Pacientes y Consultar Ficha / Historial</h3>
+          <div style="display:flex;gap:8px;">
+            <input id="buscar-pac" placeholder="Buscar por DNI, nombres o apellidos..." />
+            <button class="btn" style="margin:4px 0 0 0;" onclick="cargarPacientes()">Buscar</button>
+          </div>
+          <table>
+            <thead><tr><th>DNI</th><th>Paciente</th><th>Telefono</th><th>Correo</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-pacientes"></tbody>
+          </table>
+        </div>
+
+        <div id="ficha-paciente" class="card hidden">
+          <h3>Ficha Integral e Historial Clinico</h3>
+          <div id="ficha-contenido"></div>
+        </div>
+      </div>
+
+      <!-- TAB CITAS -->
+      <div id="tab-citas" class="tab-content hidden" data-tab="citas">
+        <div class="card" data-roles="admin,admision">
+          <h3>Registrar Cita Medica</h3>
+          <div class="grid">
+            <div><label>Paciente *</label><select id="cita-pac"></select></div>
+            <div><label>Especialidad *</label><select id="cita-esp"></select></div>
+            <div><label>Medico *</label><select id="cita-med"></select></div>
+            <div><label>Fecha *</label><input id="cita-fecha" type="date" /></div>
+            <div><label>Hora *</label><input id="cita-hora" type="time" /></div>
+          </div>
+          <button class="btn" onclick="registrarCita()">Programar Cita</button>
+        </div>
+
+        <div class="card">
+          <h3>Citas Programadas</h3>
+          <div class="grid" style="margin-bottom:10px;">
+            <div><label>Filtrar por Fecha</label><input id="filtro-cita-fecha" type="date" /></div>
+            <div><label>Filtrar por Estado</label>
+              <select id="filtro-cita-estado">
+                <option value="">Todos</option>
+                <option value="PROGRAMADA">PROGRAMADA</option>
+                <option value="REPROGRAMADA">REPROGRAMADA</option>
+                <option value="ATENDIDA">ATENDIDA</option>
+                <option value="CANCELADA">CANCELADA</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:end;"><button class="btn" onclick="cargarCitas()">Filtrar Citas</button></div>
+          </div>
+          <table>
+            <thead><tr><th>Fecha/Hora</th><th>Paciente</th><th>Especialidad</th><th>Medico</th><th>Estado</th><th data-roles="admin,admision">Acciones</th></tr></thead>
+            <tbody id="tabla-citas"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB ATENCIONES -->
+      <div id="tab-atenciones" class="tab-content hidden" data-tab="atenciones">
+        <div class="card">
+          <h3>Registrar Atencion Medica</h3>
+          <div class="grid">
+            <div><label>Cita Asociada (Opcional)</label><select id="ate-cita"></select></div>
+            <div><label>Paciente *</label><select id="ate-pac"></select></div>
+            <div><label>Medico *</label><select id="ate-med"></select></div>
+            <div><label>Motivo de Consulta *</label><input id="ate-motivo" /></div>
+            <div><label>Diagnostico *</label><input id="ate-diag" /></div>
+            <div><label>Tratamiento</label><input id="ate-trat" /></div>
+          </div>
+          <button class="btn" onclick="registrarAtencion()">Registrar Atencion</button>
+        </div>
+
+        <div class="card">
+          <h3>Registrar Observacion Medica de Prueba (con Archivo Cloud)</h3>
+          <div class="grid">
+            <div><label>Atencion Medica *</label><select id="obs-ate"></select></div>
+            <div><label>Tipo de Prueba *</label><input id="obs-tipo" placeholder="Ej. Hemograma, Glucosa, Rayos X" /></div>
+            <div><label>Resultado / Observacion *</label><input id="obs-res" /></div>
+            <div><label>Adjunto Clinico (Supabase Storage)</label><input id="obs-file" type="file" /></div>
+          </div>
+          <button class="btn" onclick="registrarObservacion()">Guardar Observacion en Cloud</button>
+        </div>
+      </div>
+
+      <!-- TAB MEDICOS -->
+      <div id="tab-medicos" class="tab-content hidden" data-tab="medicos">
+        <div class="grid">
+          <div class="card">
+            <h3>Registrar Especialidad</h3>
+            <label>Nombre *</label><input id="esp-nombre" />
+            <label>Descripcion</label><input id="esp-desc" />
+            <button class="btn" onclick="registrarEspecialidad()">Guardar Especialidad</button>
+            <ul id="lista-esp" style="margin-top:12px;"></ul>
+          </div>
+          <div class="card">
+            <h3>Registrar Medico</h3>
+            <label>CMP *</label><input id="med-cmp" />
+            <label>Nombres *</label><input id="med-nombres" />
+            <label>Apellidos *</label><input id="med-apellidos" />
+            <label>Especialidad *</label><select id="med-esp"></select>
+            <label>Telefono</label><input id="med-tel" />
+            <button class="btn" onclick="registrarMedico()">Guardar Medico</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Directorio de Medicos</h3>
+          <table>
+            <thead><tr><th>CMP</th><th>Medico</th><th>Especialidad</th><th>Telefono</th><th>Estado</th></tr></thead>
+            <tbody id="tabla-medicos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB CLOUD BACKUPS -->
+      <div id="tab-cloud" class="tab-content hidden" data-tab="cloud">
+        <div class="card">
+          <h3>Copias de Seguridad y Recuperacion (Supabase Storage)</h3>
+          <p>Genera una copia completa en formato JSON almacenada directamente en el bucket <b>respaldos-sistema</b> de Supabase Storage y restaura los registros ante cualquier incidente.</p>
+          <button class="btn" onclick="generarRespaldo()">Generar Respaldo en la Nube Ahora</button>
+          <button class="btn btn-sec" onclick="cargarRespaldos()">Actualizar Lista</button>
+          <table>
+            <thead><tr><th>Archivo en Cloud</th><th>Fecha Creacion</th><th>Accion</th></tr></thead>
+            <tbody id="tabla-respaldos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+
+    function notify(msg) {
+      const box = document.getElementById('msg-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 4500);
+    }
+
+    async function loadTemporaryUsers() {
+      const response = await fetch('/api/temporary-users');
+      if (!response.ok) throw new Error('No se pudieron cargar las cuentas temporales.');
+      const users = await response.json();
+      const labels = { admin: 'Administrador', admision: 'Admisión', medico: 'Médico' };
+      const buttons = document.getElementById('temporary-user-buttons');
+
+      users.forEach(user => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sec';
+        button.textContent = labels[user.rol] || user.nombre;
+        button.addEventListener('click', () => {
+          document.getElementById('login-user').value = user.username;
+          document.getElementById('login-pass').value = user.password;
+        });
+        buttons.appendChild(button);
+      });
+
+      if (users.length > 0) document.getElementById('temporary-user-fill').classList.remove('hidden');
+    }
+
+    async function api(url, opts = {}) {
+      opts.headers = opts.headers || {};
+      if (token) opts.headers['x-auth-token'] = token;
+      if (!(opts.body instanceof FormData)) opts.headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error en la solicitud');
+      return data;
+    }
+
+    async function login() {
+      try {
+        const username = document.getElementById('login-user').value;
+        const password = document.getElementById('login-pass').value;
+        const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+        token = res.token;
+        currentUser = res.user;
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(currentUser));
+        iniciarApp();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function logout() {
+      try { await api('/api/logout', { method: 'POST' }); } catch (_) {}
+      token = ''; currentUser = null;
+      localStorage.clear();
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('user-bar').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    }
+
+    const roleTabs = {
+      admin: new Set(['pacientes', 'citas', 'atenciones', 'medicos', 'cloud']),
+      admision: new Set(['pacientes', 'citas']),
+      medico: new Set(['pacientes', 'citas', 'atenciones'])
+    };
+
+    function configureRoleView() {
+      const visibleTabs = roleTabs[currentUser.rol] || new Set();
+      document.querySelectorAll('.tab-btn[data-tab], .tab-content[data-tab]').forEach(el => {
+        el.classList.toggle('hidden', !visibleTabs.has(el.dataset.tab));
+      });
+      document.querySelectorAll('[data-roles]').forEach(el => {
+        const allowedRoles = el.dataset.roles.split(',');
+        el.classList.toggle('hidden', !allowedRoles.includes(currentUser.rol));
+      });
+      const firstTab = document.querySelector('.tab-btn[data-tab]:not(.hidden)');
+      if (firstTab) showTab(firstTab.dataset.tab, firstTab);
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+
+    async function iniciarApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('user-bar').classList.remove('hidden');
+      document.getElementById('user-info').textContent = `${currentUser.nombre_completo} (${currentUser.rol.toUpperCase()})`;
+      configureRoleView();
+      const cargas = [cargarPacientes(), cargarCatalogos(), cargarCitas()];
+      if (['admin', 'medico'].includes(currentUser.rol)) cargas.push(cargarAtenciones());
+      if (currentUser.rol === 'admin') cargas.push(cargarRespaldos());
+      try {
+        await Promise.all(cargas);
+      } catch (e) {
+        notify(`No se pudieron cargar los datos: ${e.message}`);
+      }
+    }
+
+    async function cargarPacientes() {
+      const q = document.getElementById('buscar-pac').value;
+      const list = await api('/api/pacientes?q=' + encodeURIComponent(q));
+      const tbody = document.getElementById('tabla-pacientes');
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td>${p.dni}</td>
+          <td>${p.nombres} ${p.apellidos}</td>
+          <td>${p.telefono || '-'}</td>
+          <td>${p.correo || '-'}</td>
+          <td>
+            <button class="btn" style="margin:0;padding:4px 9px;" onclick="verDetallePaciente(${p.id})">Ver Ficha/Historial</button>
+            ${['admin', 'admision'].includes(currentUser.rol) ? `<button class="btn btn-sec" style="margin:0;padding:4px 9px;" onclick='editarPaciente(${JSON.stringify(p)})'>Editar</button>` : ''}
+          </td>
+        </tr>`).join('');
+      const opts = list.map(p => `<option value="${p.id}">${p.dni} - ${p.nombres} ${p.apellidos}</option>`).join('');
+      document.getElementById('cita-pac').innerHTML = opts;
+      document.getElementById('ate-pac').innerHTML = opts;
+    }
+
+    function editarPaciente(p) {
+      document.getElementById('pac-id').value = p.id;
+      document.getElementById('pac-dni').value = p.dni;
+      document.getElementById('pac-dni').disabled = true;
+      document.getElementById('pac-nombres').value = p.nombres;
+      document.getElementById('pac-apellidos').value = p.apellidos;
+      document.getElementById('pac-fnac').value = p.fecha_nacimiento || '';
+      document.getElementById('pac-tel').value = p.telefono || '';
+      document.getElementById('pac-correo').value = p.correo || '';
+      document.getElementById('pac-dir').value = p.direccion || '';
+    }
+
+    function limpiarPaciente() {
+      document.getElementById('pac-id').value = '';
+      document.getElementById('pac-dni').disabled = false;
+      ['pac-dni','pac-nombres','pac-apellidos','pac-fnac','pac-tel','pac-correo','pac-dir'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    async function guardarPaciente() {
+      try {
+        const id = document.getElementById('pac-id').value;
+        const payload = {
+          dni: document.getElementById('pac-dni').value,
+          nombres: document.getElementById('pac-nombres').value,
+          apellidos: document.getElementById('pac-apellidos').value,
+          fecha_nacimiento: document.getElementById('pac-fnac').value,
+          telefono: document.getElementById('pac-tel').value,
+          correo: document.getElementById('pac-correo').value,
+          direccion: document.getElementById('pac-dir').value
+        };
+        if (id) {
+          await api('/api/pacientes/' + id, { method: 'PUT', body: JSON.stringify(payload) });
+          notify('Paciente actualizado.');
+        } else {
+          await api('/api/pacientes', { method: 'POST', body: JSON.stringify(payload) });
+          notify('Paciente registrado.');
+        }
+        limpiarPaciente();
+        await cargarPacientes();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function verDetallePaciente(id) {
+      try {
+        const d = await api(`/api/pacientes/${id}/detalle`);
+        const box = document.getElementById('ficha-paciente');
+        box.classList.remove('hidden');
+        document.getElementById('ficha-contenido').innerHTML = `
+          <p><b>Paciente:</b> ${d.paciente.nombres} ${d.paciente.apellidos} | <b>DNI:</b> ${d.paciente.dni} | <b>Tel:</b> ${d.paciente.telefono || '-'} | <b>Direccion:</b> ${d.paciente.direccion || '-'}</p>
+          <h4>Historial de Atenciones (${d.atenciones.length})</h4>
+          ${d.atenciones.length === 0 ? '<p>Sin atenciones registradas.</p>' : d.atenciones.map(a => `
+            <div style="border-left:3px solid #0f766e;padding-left:10px;margin-bottom:10px;">
+              <b>${new Date(a.fecha_atencion).toLocaleString()}</b> — Dr(a). ${a.medicos?.nombres || ''} ${a.medicos?.apellidos || ''}<br/>
+              <b>Motivo:</b> ${a.motivo_consulta} | <b>Diagnostico:</b> ${a.diagnostico} | <b>Tratamiento:</b> ${a.tratamiento || '-'}
+              <ul>${(a.observaciones_prueba || []).map(o => `<li><b>${o.tipo_prueba}:</b> ${o.resultado_observacion} ${o.archivo_url ? `<a href="${o.archivo_url}" target="_blank">[Ver archivo cloud]</a>` : ''}</li>`).join('')}</ul>
+            </div>`).join('')}
+        `;
+      } catch (e) { notify(e.message); }
+    }
+
+    async function cargarCatalogos() {
+      const [esps, meds] = await Promise.all([api('/api/especialidades'), api('/api/medicos')]);
+      const espOpts = esps.map(e => `<option value="${e.id}">${e.nombre}</option>`).join('');
+      document.getElementById('cita-esp').innerHTML = espOpts;
+      document.getElementById('med-esp').innerHTML = espOpts;
+      document.getElementById('lista-esp').innerHTML = esps.map(e => `<li><b>${e.nombre}</b>: ${e.descripcion || ''}</li>`).join('');
+
+      const medOpts = meds.filter(m => m.disponible).map(m => `<option value="${m.id}">${m.nombres} ${m.apellidos} (${m.especialidades?.nombre || ''})</option>`).join('');
+      document.getElementById('cita-med').innerHTML = medOpts;
+      document.getElementById('ate-med').innerHTML = medOpts;
+      document.getElementById('tabla-medicos').innerHTML = meds.map(m => `
+        <tr><td>${m.cmp}</td><td>${m.nombres} ${m.apellidos}</td><td>${m.especialidades?.nombre || '-'}</td><td>${m.telefono || '-'}</td><td><span class="badge">${m.disponible ? 'DISPONIBLE' : 'NO DISP.'}</span></td></tr>`).join('');
+    }
+
+    async function registrarEspecialidad() {
+      try {
+        await api('/api/especialidades', { method: 'POST', body: JSON.stringify({ nombre: document.getElementById('esp-nombre').value, descripcion: document.getElementById('esp-desc').value }) });
+        document.getElementById('esp-nombre').value = '';
+        document.getElementById('esp-desc').value = '';
+        notify('Especialidad registrada.');
+        await cargarCatalogos();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function registrarMedico() {
+      try {
+        await api('/api/medicos', {
+          method: 'POST',
+          body: JSON.stringify({
+            cmp: document.getElementById('med-cmp').value,
+            nombres: document.getElementById('med-nombres').value,
+            apellidos: document.getElementById('med-apellidos').value,
+            especialidad_id: document.getElementById('med-esp').value,
+            telefono: document.getElementById('med-tel').value
+          })
+        });
+        notify('Medico registrado.');
+        await cargarCatalogos();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function registrarCita() {
+      try {
+        await api('/api/citas', {
+          method: 'POST',
+          body: JSON.stringify({
+            paciente_id: document.getElementById('cita-pac').value,
+            especialidad_id: document.getElementById('cita-esp').value,
+            medico_id: document.getElementById('cita-med').value,
+            fecha: document.getElementById('cita-fecha').value,
+            hora: document.getElementById('cita-hora').value
+          })
+        });
+        notify('Cita registrada exitosamente.');
+        await cargarCitas();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function cargarCitas() {
+      const f = document.getElementById('filtro-cita-fecha').value;
+      const est = document.getElementById('filtro-cita-estado').value;
+      const list = await api(`/api/citas?fecha=${f}&estado=${est}`);
+      document.getElementById('tabla-citas').innerHTML = list.map(c => `
+        <tr>
+          <td>${c.fecha} ${c.hora}</td>
+          <td>${c.pacientes?.nombres || ''} ${c.pacientes?.apellidos || ''} (${c.pacientes?.dni || ''})</td>
+          <td>${c.especialidades?.nombre || ''}</td>
+          <td>${c.medicos?.nombres || ''} ${c.medicos?.apellidos || ''}</td>
+          <td><span class="badge">${c.estado}</span></td>
+          ${['admin', 'admision'].includes(currentUser.rol) ? `<td>
+            <button class="btn btn-sec" style="margin:0;padding:4px 8px;" onclick="reprogramarCita(${c.id})">Reprogramar</button>
+            <button class="btn btn-danger" style="margin:0;padding:4px 8px;" onclick="cancelarCita(${c.id})">Cancelar</button>
+          </td>` : ''}
+        </tr>`).join('');
+      document.getElementById('ate-cita').innerHTML = '<option value="">-- Sin cita previa --</option>' + list.filter(c => c.estado !== 'CANCELADA').map(c => `<option value="${c.id}">#${c.id} - ${c.fecha} ${c.pacientes?.nombres} ${c.pacientes?.apellidos}</option>`).join('');
+    }
+
+    async function reprogramarCita(id) {
+      const fecha = prompt('Nueva fecha (YYYY-MM-DD):');
+      const hora = prompt('Nueva hora (HH:MM):');
+      if (!fecha || !hora) return;
+      try {
+        await api(`/api/citas/${id}/reprogramar`, { method: 'PUT', body: JSON.stringify({ fecha, hora }) });
+        notify('Cita reprogramada.');
+        await cargarCitas();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function cancelarCita(id) {
+      const motivo = prompt('Motivo de cancelacion:');
+      if (!motivo) return;
+      try {
+        await api(`/api/citas/${id}/cancelar`, { method: 'PUT', body: JSON.stringify({ motivo_cancelacion: motivo }) });
+        notify('Cita cancelada.');
+        await cargarCitas();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function registrarAtencion() {
+      try {
+        await api('/api/atenciones', {
+          method: 'POST',
+          body: JSON.stringify({
+            cita_id: document.getElementById('ate-cita').value || null,
+            paciente_id: document.getElementById('ate-pac').value,
+            medico_id: document.getElementById('ate-med').value,
+            motivo_consulta: document.getElementById('ate-motivo').value,
+            diagnostico: document.getElementById('ate-diag').value,
+            tratamiento: document.getElementById('ate-trat').value
+          })
+        });
+        notify('Atencion medica registrada.');
+        await Promise.all([cargarAtenciones(), cargarCitas()]);
+      } catch (e) { notify(e.message); }
+    }
+
+    async function cargarAtenciones() {
+      const list = await api('/api/atenciones');
+      document.getElementById('obs-ate').innerHTML = list.map(a => `<option value="${a.id}">Atencion #${a.id} - ${a.pacientes?.nombres} ${a.pacientes?.apellidos} (${a.diagnostico})</option>`).join('');
+    }
+
+    async function registrarObservacion() {
+      try {
+        const fd = new FormData();
+        fd.append('atencion_id', document.getElementById('obs-ate').value);
+        fd.append('tipo_prueba', document.getElementById('obs-tipo').value);
+        fd.append('resultado_observacion', document.getElementById('obs-res').value);
+        const fileInput = document.getElementById('obs-file');
+        if (fileInput.files[0]) fd.append('archivo', fileInput.files[0]);
+
+        await api('/api/observaciones', { method: 'POST', body: fd });
+        notify('Observacion de prueba guardada en la nube.');
+        fileInput.value = '';
+      } catch (e) { notify(e.message); }
+    }
+
+    async function generarRespaldo() {
+      try {
+        const r = await api('/api/respaldos/generar', { method: 'POST' });
+        notify(r.message + ' (' + r.archivo + ')');
+        await cargarRespaldos();
+      } catch (e) { notify(e.message); }
+    }
+
+    async function cargarRespaldos() {
+      try {
+        const list = await api('/api/respaldos');
+        document.getElementById('tabla-respaldos').innerHTML = list.map(f => `
+          <tr>
+            <td>${f.name}</td>
+            <td>${f.created_at ? new Date(f.created_at).toLocaleString() : '-'}</td>
+            <td><button class="btn" style="margin:0;padding:4px 10px;" onclick="restaurarRespaldo('${f.name}')">Restaurar desde Cloud</button></td>
+          </tr>`).join('');
+      } catch (_) {}
+    }
+
+    async function restaurarRespaldo(archivo) {
+      if (!confirm('¿Restaurar los datos desde ' + archivo + '?')) return;
+      try {
+        const r = await api('/api/respaldos/restaurar', { method: 'POST', body: JSON.stringify({ archivo }) });
+        notify(r.message);
+        await Promise.all([cargarPacientes(), cargarCatalogos(), cargarCitas(), cargarAtenciones()]);
+      } catch (e) { notify(e.message); }
+    }
+
+    if (token && currentUser) iniciarApp();
+    else loadTemporaryUsers().catch(e => notify(e.message));
+  </script>
+</body>
+</html>
